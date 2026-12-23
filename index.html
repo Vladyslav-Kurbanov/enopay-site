@@ -12,7 +12,7 @@
 <script>
 /* phones: address bars slide in and out while scrolling; keep one stable screen height and skip those fake resizes */
 (function(){ if (!matchMedia('(pointer: coarse)').matches) return; var w = innerWidth, h = 0, d = document.createElement('div'), root = document.documentElement;
-  d.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none'; root.appendChild(d); function m(){ h = d.offsetHeight || h; } m();
+  d.style.cssText = 'position:absolute;top:0;left:0;width:0;height:100vh;visibility:hidden;pointer-events:none'; root.appendChild(d); function m(){ h = d.offsetHeight || h; } m();
   try { var o = Object.getOwnPropertyDescriptor(window, 'innerHeight'); Object.defineProperty(window, 'innerHeight', { configurable: true, get: function(){ return h || (o && o.get ? o.get.call(window) : root.clientHeight); } }); } catch (e) {}
   addEventListener('resize', function(e){ if (Math.abs(innerWidth - w) < 2) { e.stopImmediatePropagation(); return; } w = innerWidth; m(); }, true);
 })();
@@ -522,7 +522,17 @@ html.revealed .rv.d1{transition-delay:.1s}html.revealed .rv.d2{transition-delay:
   .fn-copy h2{font-size:clamp(33px,10.2vw,48px)}
   .fn-phone{--pitch:-740px;bottom:calc(min(404px,100vh - 392px) - 426px)}.fn-phone .mock.away{opacity:1}.fn-phone .mock.gone{transform:translateY(14px) scale(.92);opacity:0;transition:transform .9s cubic-bezier(.5,0,.2,1),opacity .45s;z-index:-1}.fn-phone .mock.far{opacity:0}
   .fn-copy{z-index:4}}
-@media (pointer:coarse) and (prefers-reduced-motion:no-preference){.story{height:160vh}} @media (pointer:coarse){html{-webkit-text-size-adjust:100%}body{overflow-x:clip}.rs-ob{will-change:auto}}
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference){.story{height:62vh}} @media (pointer:coarse){html{-webkit-text-size-adjust:100%}body{overflow-x:clip}.rs-ob{will-change:auto}}
+
+/* phones: --sb is the strip that the browser bar can cover */
+:root{--sb:0px}.snap{display:none}
+@supports (height:100svh){@media (pointer:coarse){:root{--sb:calc(100lvh - 100svh)}}}
+@media (max-width:720px){.hero-foot{bottom:calc(var(--sb) + 16px)!important}.app-copy{bottom:calc(var(--sb) + 24px)!important;z-index:3}
+  .vwin::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--sb) + 130px);background:linear-gradient(0deg,#0C1440 0,#0C1440 calc(var(--sb) + 4px),rgba(12,20,64,.72) calc(var(--sb) + 44px),rgba(12,20,64,0) 100%);pointer-events:none;z-index:1}
+  .ix-ta{bottom:calc(var(--sb) + max(14px,2.6vh))}.ix-sw{bottom:calc(var(--sb) + 6vh)}
+  .final{height:auto;min-height:max(100vh,892px)}.fn-phone{--pitch:-800px;bottom:52px}}
+/* the finger turns the first screens one by one, the browser itself finishes the move; the rest scrolls freely */
+@media (pointer:coarse) and (prefers-reduced-motion:no-preference){html{scroll-snap-type:y mandatory}.hero,.rest,.snap{scroll-snap-align:start;scroll-snap-stop:always}.foot{scroll-snap-align:end}.snap{display:block;position:absolute;left:0;top:-40vh;width:1px;height:1px}}
 </style>
 </head>
 <body>
@@ -572,8 +582,9 @@ html.revealed .rv.d1{transition-delay:.1s}html.revealed .rv.d2{transition-delay:
     <div class="hero-foot rv d4"><div class="strip" aria-label="enopay in numbers"><div class="strip-t"><ul><li><b>300+</b><span>Providers, One Integration</span></li><li><b>PCI DSS</b><span>Level One</span></li><li><b>35+</b><span>Currencies Worldwide</span></li><li><b>30+</b><span>Checkout Languages</span></li><li><b>Crypto + Fiat</b><span>Multi-Asset Acceptance</span></li><li><b>24/7</b><span>Operational Support</span></li></ul><ul aria-hidden="true"><li><b>300+</b><span>Providers, One Integration</span></li><li><b>PCI DSS</b><span>Level One</span></li><li><b>35+</b><span>Currencies Worldwide</span></li><li><b>30+</b><span>Checkout Languages</span></li><li><b>Crypto + Fiat</b><span>Multi-Asset Acceptance</span></li><li><b>24/7</b><span>Operational Support</span></li></ul><ul aria-hidden="true"><li><b>300+</b><span>Providers, One Integration</span></li><li><b>PCI DSS</b><span>Level One</span></li><li><b>35+</b><span>Currencies Worldwide</span></li><li><b>30+</b><span>Checkout Languages</span></li><li><b>Crypto + Fiat</b><span>Multi-Asset Acceptance</span></li><li><b>24/7</b><span>Operational Support</span></li></ul></div></div></div>
     
   </section>
-  <section class="story" aria-label="How enopay works"></section>
+  <section class="story" aria-label="How enopay works"><i class="snap" aria-hidden="true"></i></section>
 </div>
+<div class="rest">
 <section class="light" id="light" data-theme="light">
   <div class="lt-wrap">
     <div class="lt-left">
@@ -680,6 +691,7 @@ html.revealed .rv.d1{transition-delay:.1s}html.revealed .rv.d2{transition-delay:
   </div>
   <div class="ft-e"><span>© 2026 enopay. All rights reserved.</span><a href="#top">Back to top</a></div>
 </footer>
+</div>
 
 </main>
 
@@ -1193,7 +1205,7 @@ function buildCards(){
 }
 
 function layout(){
-  const vw = innerWidth, vh = innerHeight;
+  const vw = innerWidth, vh = COARSE ? document.querySelector('.stage-pin').clientHeight || innerHeight : innerHeight;   // on phones: the real height of the stage
   state.vw = vw; state.vh = vh; state.mob = vw < 720;
   state.dpr = Math.max(1, Math.min(devicePixelRatio || 1, COARSE ? 1.5 : 2, Math.sqrt(5.6e6 / (vw * vh))) * (state.q || 1));
   renderer.setPixelRatio(state.dpr); renderer.setSize(vw, vh, false);
@@ -1202,8 +1214,8 @@ function layout(){
   // framing like the reference: crown ~60px below the top, crown→chin ≈ 48% of the viewport, face centre ≈ 48% of the width
   const headFrac = PORTRAIT.CHIN - PORTRAIT.HEAD_TOP;
   let ph, topPx, faceX;
-  if (state.mob) { ph = vh * .56; topPx = vh * .482; faceX = vw * .5; }
-  else { ph = vh * .9; topPx = vh * .17; faceX = vw * .47; }
+  if (state.mob) { ph = vh * .6; topPx = vh * .405; faceX = vw * .5; }
+  else { ph = vh * .9; topPx = vh * .17; faceX = vw * (vw < 1000 ? .68 : .47); }
   const pw = ph * PORTRAIT.W / PORTRAIT.H;
   state.rect = { x: faceX - PORTRAIT.FACE_U * pw, y: topPx - PORTRAIT.HEAD_TOP * ph, w: pw, h: ph };
   state.head = { x: state.rect.x + PORTRAIT.HEAD.u * pw, y: state.rect.y + PORTRAIT.HEAD.v * ph };
@@ -1220,7 +1232,7 @@ function layout(){
   state.textBox = { r: Math.max(r1.right, r2.right) + 14, t: cr.top + scrollY, b: (state.mob ? r2.bottom : cr.bottom) + scrollY };
   state.footBox = null;
   if (!state.mob) {                                                         // limit the ring so its left edge stays right of the copy
-    state.ringX = vw * .5 - state.head.x;                                   // cylinder ≈ 22%–78% of the width, centred
+    state.ringX = vw < 1000 ? 0 : vw * .5 - state.head.x;                                   // cylinder ≈ 22%–78% of the width, centred
   }
   const want = state.mob ? ORDER_MOB.length : ORDER_DESK.length;
   if (TEX && cards.length !== want) buildCards();
@@ -1507,7 +1519,7 @@ function story(t, dt){
   // frame → window with side/bottom margins (no mouse sway in the phone scene)
   const kS = ease(ss(state.St, 2.04, 2.5));
   pin.classList.toggle('white', kS > .001);
-  if (kS > .001) { const mx = (state.mob ? 12 : 34) * kS, mb = (state.mob ? 12 : 28) * kS + Math.max(0, state.vh - lightEl.getBoundingClientRect().top), R = (state.mob ? 22 : 34) * kS;
+  if (kS > .001) { const mx = (state.mob ? 12 : 34) * kS, mb = (state.mob ? 12 : 28) * kS + Math.max(0, pin.getBoundingClientRect().bottom - lightEl.getBoundingClientRect().top), R = (state.mob ? 22 : 34) * kS;
     vwin.style.clipPath = `inset(-60px ${mx.toFixed(1)}px ${mb.toFixed(1)}px ${mx.toFixed(1)}px round ${R.toFixed(1)}px)`; }
   else if (vwin.style.clipPath) vwin.style.clipPath = '';
   vwin.style.transform = '';
@@ -1525,14 +1537,14 @@ function frame(){
   if (!RM && state.running) raf = requestAnimationFrame(frame);
 }
 function kick(){ if (!raf) { last = performance.now() / 1000; raf = requestAnimationFrame(frame); } }
-function setRunning(){ const vis = !document.hidden && state.St < STOPS[2] + .05; state.running = vis; if (vis) kick(); }
+function setRunning(){ const vis = !document.hidden && (TOUCH ? scrollY < lightEl.offsetTop + 40 : state.St < STOPS[2] + .05); state.running = vis; if (vis) kick(); }
 
 addEventListener('resize', () => { layout(); kick(); if (RM) frame(); });
 addEventListener('pointermove', e => { if (RM || e.pointerType === 'touch') return; state.tmon = 1; state.px = e.clientX; state.py = e.clientY; state.tmx = e.clientX / state.vw * 2 - 1; state.tmy = e.clientY / state.vh * 2 - 1; });
 document.addEventListener('pointerleave', () => { state.tmx = 0; state.tmy = 0; state.tmon = 0; });
 const ticks = [...document.querySelectorAll('.ticks span')], copy = document.querySelector('.hero-copy'), heroFoot = document.querySelector('.hero-foot');
 addEventListener('scroll', () => {
-  state.scroll = Math.min(1.2, scrollY / state.vh); state.St = scrollY / state.vh * (TOUCH ? 3.5 / 2.6 : 1);   // shorter track under the finger
+  state.scroll = Math.min(1.2, scrollY / state.vh); { const y = scrollY / state.vh; state.St = !TOUCH ? y : y < .598 ? y / .299 : 2 + Math.max(0, y - .61) * 1.5; if (TOUCH) state.scroll = Math.min(1.2, y * 1.9); }   // shorter track under the finger
   copy.style.cssText = `opacity:${1 - state.scroll * 1.4};transform:translateY(${-state.scroll * 60}px)`;
   heroFoot.style.opacity = Math.max(0, 1 - state.scroll * 2.6).toFixed(3);
   setRunning(); if (RM) frame();
@@ -1898,6 +1910,22 @@ addEventListener('loader:reveal', () => { state.introAt = performance.now() / 10
   fit(); addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ field(); });
   if (!RM && matchMedia('(hover: hover)').matches) P.addEventListener('pointermove', function(e){ var r = P.getBoundingClientRect(); mx = e.clientX / W - .5; my = (e.clientY - r.top) / H - .5; });
   if (!RM) new IntersectionObserver(function(es){ var v = es[es.length - 1].isIntersecting; if (v === seen) return; seen = v; if (v) { last = 0; cur = where(); requestAnimationFrame(loop); } }).observe(sec);
+})();
+</script>
+<script>
+/* a short swipe is enough: once the finger has clearly left a screen, that screen stops pulling back and the browser glides to the next one */
+(function(){ if (!matchMedia('(pointer: coarse) and (prefers-reduced-motion: no-preference)').matches) return;
+  var S = [document.querySelector('.hero'), document.querySelector('.snap'), document.querySelector('.rest')], y0 = null, at = -1, off = null, tm = 0;
+  function tops(){ return S.map(function(e){ return e.getBoundingClientRect().top + scrollY; }); }
+  function back(){ clearTimeout(tm); if (off) { S.forEach(function(e){ e.style.scrollSnapAlign = ''; }); off = null; } }
+  function later(){ if (off) { clearTimeout(tm); tm = setTimeout(function(){ if (y0 === null) back(); }, 260); } }
+  addEventListener('touchstart', function(e){ if (e.touches.length > 1 || (e.target.closest && e.target.closest('.hdr'))) return; back(); y0 = e.touches[0].clientY; at = -1; tops().forEach(function(t, i){ if (Math.abs(scrollY - t) < 6) at = i; }); }, { passive: true });
+  addEventListener('touchmove', function(e){ if (y0 === null || at < 0) return; var d = y0 - e.touches[0].clientY, go = d > 34 && at < 2 || d < -34 && at > 0; if (go && !off) { off = S[at + (d > 0 ? 1 : -1)]; S.forEach(function(e){ if (e !== off) e.style.scrollSnapAlign = 'none'; }); } else if (!go && off) back(); }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(function(n){ addEventListener(n, function(){ y0 = null; later(); }, { passive: true }); });
+  addEventListener('scroll', later, { passive: true });
+  /* past the first screens the page is completely free: nothing can pull it back */
+  var root = document.documentElement, free = false; function zone(){ var f = scrollY > S[2].getBoundingClientRect().top + scrollY + innerHeight * .35; if (f !== free) { free = f; root.style.scrollSnapType = f ? 'none' : ''; } }
+  addEventListener('scroll', zone, { passive: true }); zone();
 })();
 </script>
 </body>
