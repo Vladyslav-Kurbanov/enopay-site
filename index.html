@@ -952,6 +952,14 @@ html.revealed .rv.d1{transition-delay:.05s}html.revealed .rv.d2{transition-delay
 @media (min-width:560px) and (max-height:520px) and (orientation:landscape){.hero{min-height:0!important}.hero-copy{left:max(24px,env(safe-area-inset-left))!important;right:auto!important;width:min(46vw,400px)!important;top:calc(50% + 28px)!important;translate:0 -50%!important}.hero-copy h1{font-size:clamp(26px,10.4vh,44px)!important}.hero-copy .sub{font-size:14px!important;margin-top:8px!important;line-height:1.35!important}.hero-b{height:42px!important;margin-top:12px!important;font-size:15px!important}.hero-foot{display:none!important}}
 @media (min-width:560px) and (max-width:900px) and (max-height:520px) and (orientation:landscape){.ix-t{left:24px!important;right:auto!important;width:40vw!important}.ix-t h3{font-size:44px!important}.ix-t p{font-size:14px!important;margin-top:8px!important}.ix-tw{top:78px!important}.ix-ta{bottom:16px!important}.ix-k{right:auto!important;width:42vw!important;left:0!important}.ix-br{left:24px!important;right:auto!important;width:40vw!important;transform:none!important;bottom:6px!important}.ix-br > p{font-size:16px!important}.app-copy{left:24px!important;width:42vw!important;bottom:22px!important}.app-copy h2{font-size:28px!important}.app-copy p{font-size:14px!important;margin-top:8px!important}}
 @media (min-width:560px) and (max-width:720px) and (max-height:520px) and (orientation:landscape){.hero-copy{width:38vw!important}.hero-copy .sub{font-size:13px!important}}
+/* round 9: seen on a real iPhone */
+.sf{position:fixed;left:0;right:0;height:4px;z-index:3;pointer-events:none}.sf-a{top:0}.sf-b{bottom:0;z-index:40}
+.hdr::before{background:rgba(250,250,250,.996)!important}/* never fully opaque: the browser would cut the picture under it by the same height at the other end */
+
+.w-chips2{margin-top:24px!important}.w-qr{width:206px!important;height:206px!important;margin-top:24px!important;padding:16px!important;border-radius:22px!important}.w-qr ~ .w-addr{margin:18px 0!important}
+@media (max-width:720px){.rs-n{bottom:calc(var(--sb,0px) + 14px)!important;border-bottom:1px solid var(--hair)}.rs-n::after{content:"";position:absolute;left:-16px;right:-16px;top:calc(100% + 1px);height:calc(var(--sb,0px) + 20px);background:var(--sheet)}.rs-s{padding:15px 0 16px 14px!important}.rs-s:first-child{padding-left:0!important}
+.stats{padding:0 16px!important;border-bottom:0!important}.st{padding:20px 10px 22px 14px!important;border-bottom:1px solid rgba(0,0,0,.1)}.st:nth-child(odd){padding-left:0!important}.st span{margin-top:10px!important}}
+.rs::before{content:"";position:absolute;left:0;right:0;top:0;height:150px;background:linear-gradient(180deg,#FAFAFA 20px,rgba(250,250,250,0));z-index:1;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1611,12 +1619,13 @@ varying vec2 vP; uniform sampler2D uT; uniform mat3 uM; uniform float uCol, uPx,
 // a solid coin of frosted glass: 24 rendered views of half a turn (both faces carry the sign, so half a turn closes the loop); the two nearest views are lined up and blended
 uniform float uA, uLean, uFog;
 vec4 view(float f, vec2 q, float ct){
+  float lod = max(0., log2(186. / uPx) - .35);                       // the level is counted by hand: at the seams of the sheet a phone guesses it wrong and draws dashes
   float ca = cos(f * 3.14159265 / 24.), sx = abs(ct) > .22 ? clamp(ca / ct, .82, 1.22) : 1.; f = mod(f, 24.); vec2 p = vec2(q.x * sx, q.y) * .5 / 1.12 + .5; if (min(p.x, p.y) < .008 || max(p.x, p.y) > .992) return vec4(0.);
   float n = uCol * 24. + f; vec2 g = vec2(mod(n, 16.), floor(n / 16.)), h = vec2(mod(f, 16.), 12. + floor(f / 16.)); p.y = 1. - p.y;
-  return vec4(texture2D(uT, vec2((g.x + p.x) / 16., 1. - (g.y + p.y) / 14.), -.6).rgb, texture2D(uT, vec2((h.x + p.x) / 16., 1. - (h.y + p.y) / 14.), -.6).r); }
+  return vec4(textureLod(uT, vec2((g.x + p.x) / 16., 1. - (g.y + p.y) / 14.), lod).rgb, textureLod(uT, vec2((h.x + p.x) / 16., 1. - (h.y + p.y) / 14.), lod).r); }
 void main(){
-  float cl_ = cos(uLean), sl_ = sin(uLean); vec2 q = vec2(cl_ * vP.x + sl_ * vP.y, cl_ * vP.y - sl_ * vP.x); if (dot(q, q) > 1.25) discard;
-  float f = mod(uA / 3.14159265 * 24., 24.), f0 = floor(f), ct = cos(f * 3.14159265 / 24.), w = f - f0; vec4 c = mix(view(f0, q, ct), view(f0 + 1., q, ct), w * w * (3. - 2. * w)); if (c.a < .004) discard;
+  float cl_ = cos(uLean), sl_ = sin(uLean); vec2 q = vec2(cl_ * vP.x + sl_ * vP.y, cl_ * vP.y - sl_ * vP.x); if (dot(q, q) > 1.12) discard;
+  float f = mod(uA / 3.14159265 * 24., 24.), f0 = floor(f), ct = cos(f * 3.14159265 / 24.), w = f - f0; vec4 c = mix(view(f0, q, ct), view(f0 + 1., q, ct), w * w * (3. - 2. * w)); c.rgb *= smoothstep(.015, .06, c.a); c.a *= smoothstep(.015, .06, c.a); if (c.a < .004) discard;
   float band = exp(-pow((dot(vP, normalize(vec2(.85, .5))) - uTurn) / .26, 2.)); vec3 k = c.rgb * (1. + .34 * band);
   k = mix(k, vec3(.075, .125, .31) * c.a, uFog); k += (hash(gl_FragCoord.xy + fract(uTime) * 91.7) - .5) * .02 * c.a;                              // a light haze: she stays the main thing
   float h = uAlpha * (1. - smoothstep(.2, .8, M(toUV(gl_FragCoord.xy)).r)); gl_FragColor = vec4(k * h, c.a * h);
@@ -1690,7 +1699,7 @@ function cardTick(qs){
   const e = cardE(p / .9), d = state.dpr, H = state.vh, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], info = Q => { const a = mid(Q[0], Q[1]), b = mid(Q[2], Q[3]); return { c: mid(a, b), h: Math.hypot(a[0] - b[0], a[1] - b[1]), r: Math.atan2(a[0] - b[0], b[1] - a[1]) }; }, A = info(qs), Z = info(T.scr);
   const sim = k => { const s = Math.exp(Math.log(Z.h / A.h) * k), r = (Z.r - A.r) * k, co = Math.cos(r) * s, si = Math.sin(r) * s, cx = A.c[0] + (Z.c[0] - A.c[0]) * k, cy = A.c[1] + (Z.c[1] - A.c[1]) * k; return qs.map(q => { const x = q[0] - A.c[0], y = q[1] - A.c[1]; return [cx + x * co - y * si, cy + x * si + y * co]; }); };
   const S1 = sim(1), Q = sim(e).map((q, i) => [q[0] + (T.scr[i][0] - S1[i][0]) * e, q[1] + (T.scr[i][1] - S1[i][1]) * e]), up = L => L.map(q => [q[0] * d, (H - q[1]) * d]), h = hom3(up(Q), up(qs)); U.uCardH.value = [h[0], h[3], h[6], h[1], h[4], h[7], h[2], h[5], 1];
-  const b = T.box, m = (a, z) => a + (z - a) * e, x0 = m(-2, b.x), y0 = m(-2, b.y), x1 = m(state.vw + 2, b.x + b.w), y1 = m(H + 2, b.y + b.h); U.uCardB.value.set((x0 + x1) / 2 * d, (H - (y0 + y1) / 2) * d, (x1 - x0) / 2 * d, (y1 - y0) / 2 * d); U.uCardR.value = b.r * Math.min(1, e * 3) * d;
+  const b = T.box, m = (a, z) => a + (z - a) * e, x0 = m(-2, b.x), e0 = cardE(.19), y0 = -2 + (b.y + 2) * Math.max(0, (e - e0) / (1 - e0)), x1 = m(state.vw + 2, b.x + b.w), y1 = m(H + 2, b.y + b.h); U.uCardB.value.set((x0 + x1) / 2 * d, (H - (y0 + y1) / 2) * d, (x1 - x0) / 2 * d, (y1 - y0) / 2 * d); U.uCardR.value = b.r * Math.min(1, e * 3) * d;
   { const g = hom3(up(qs), [[0, 0], [1, 0], [1, 1], [0, 1]]), k = Math.max(0, Math.min(1, (p - .6) / .14)); U.uScrH.value = [g[0], g[3], g[6], g[1], g[4], g[7], g[2], g[5], 1]; U.uBlank.value = k * k * (3 - 2 * k); }
   const f = Math.max(0, Math.min(1, (p - .71) / .22)); U.uCardA.value = 1 - f * f * (3 - 2 * f);
 }
@@ -1736,8 +1745,8 @@ function layout(){
   const headFrac = PORTRAIT.CHIN - PORTRAIT.HEAD_TOP;
   let ph, topPx, faceX;
   if (state.mob || state.tall) {
-    let bt = 0, e = document.querySelector('.hero-b'); const bh = e.offsetHeight; while (e && !e.classList.contains('hero')) { bt += e.offsetTop; e = e.offsetParent; } const bb = bt + bh, fl = vh * 1.01, H1 = 1 - PORTRAIT.HEAD_TOP;
-    ph = (fl - bb - Math.min(30, vh * .03)) / H1; if (ph < vw * 1.04) ph = Math.min(vw * 1.04, (fl - bt - 4) / H1); ph = Math.min(ph, vw * (state.tall ? 1.2 : 1.25)); state.cTop = bb + 12;
+    let bt = 0, e = document.querySelector('.hero-b'); const bh = e.offsetHeight; while (e && !e.classList.contains('hero')) { bt += e.offsetTop; e = e.offsetParent; } const bb = bt + bh, pr = document.createElement('div'); pr.style.cssText = 'position:absolute;visibility:hidden;height:calc(100lvh - 100svh)'; document.body.appendChild(pr); const sb = state.mob ? Math.min(140, pr.offsetHeight || 0) : 0; pr.remove(); const H1 = 1 - PORTRAIT.HEAD_TOP; let fl = vh * 1.01 - sb * .75 - (state.mob ? 22 : 0);
+    if (state.mob) { const lo = vh * 1.01; ph = Math.min(vw * 1.22, (lo - bt - 8) / H1); fl = Math.min(lo, Math.max(fl, bt + 8 + H1 * ph)); } else { ph = (fl - bb - Math.min(30, vh * .03)) / H1; if (ph < vw * 1.04) ph = Math.min(vw * 1.04, (fl - bt - 4) / H1); ph = Math.min(ph, vw * 1.2); } state.cTop = bb + 12;
     topPx = fl - ph + PORTRAIT.HEAD_TOP * ph; faceX = vw * .515 + .046 * ph * 16 / 9; }
   else { const w0 = Math.min(vh, vw * .68), right = vw * .715 + .375 * w0 * 16 / 9; ph = w0 * 1.1; topPx = vh * 1.035 - ph + PORTRAIT.HEAD_TOP * ph; faceX = right - .375 * ph * 16 / 9; }
   const pw = ph * PORTRAIT.W / PORTRAIT.H;
@@ -2368,7 +2377,7 @@ addEventListener('loader:reveal', () => { state.introAt = performance.now() / 10
     base.forEach(function(b){ var g = [1, .84, .68, .52, .36, .2].map(function(){ var p = el('path', 'p', L); p.setAttribute('d', b[0]); p.style.strokeDasharray = '0 9999'; return p; }); pul.push([g, g[0].getTotalLength(), b[1]]); });
     /* phone, cards and the necks that join them */
     /* one phone in the free space, the three directions stand under it as a row of the same grid */
-    var mt = mob ? 84 : 92, rh = N.offsetHeight, room = H - mt - rh - (mob ? 26 : 34), s = Math.min(room, mob ? W * 1.3 : 640) / 687, pw = 330 * s, phh = 687 * s, px = G.cx - pw / 2, py = mt + (room - phh) / 2; G.s = s; ph.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + s + ')';
+    var mt = mob ? 84 : 92, rh = N.offsetHeight + (parseFloat(getComputedStyle(N).bottom) || 0), room = H - mt - rh - (mob ? 26 : 34), s = Math.min(room, mob ? W * 1.3 : 640) / 687, pw = 330 * s, phh = 687 * s, px = G.cx - pw / 2, py = mt + (room - phh) / 2; G.s = s; ph.style.transform = 'translate(' + px + 'px,' + py + 'px) scale(' + s + ')';
     light();
   }
 
@@ -2637,6 +2646,13 @@ addEventListener('loader:reveal', () => { state.introAt = performance.now() / 10
   var isOn = false; function chk(){ var v = box.classList.contains('ok') && !document.hidden && $('integration').getBoundingClientRect().bottom > 0; if (v === isOn) return; isOn = v; if (v) live(); else go++; }
   if (!RM) { new MutationObserver(chk).observe(box, { attributes: true, attributeFilter: ['class'] }); document.addEventListener('visibilitychange', chk); addEventListener('scroll', chk, { passive: true }); } else { [].forEach.call(LV.children, function(e){ e.classList.add('on', 'end'); }); box.classList.add('paid'); }
   /* --- header: room for the demo button --- */
+  /* the bars of the phone browser take the colour of what is on screen right now, above and below */
+  (function(){ if (!matchMedia('(pointer:coarse)').matches) return; var d = document, mt = d.createElement('meta'), a = d.createElement('i'), b = d.createElement('i'), it = $('integration'), bg = $('ixBg'), ca = '', cb = ''; mt.name = 'theme-color'; d.head.appendChild(mt); a.className = 'sf sf-a'; b.className = 'sf sf-b'; d.body.appendChild(a); d.body.appendChild(b);
+    function at(y, top){ var r = it.getBoundingClientRect(); if (r.top <= y && r.bottom > y) { var u = -r.top / innerHeight, l = bg.lastElementChild; if (u > 2.45 && r.bottom > innerHeight) return '#070B26'; return l && l.style && l.style.background ? getComputedStyle(l).backgroundColor : '#FAFAFA'; }
+      var p = window.__lt || 0; if (p < (top ? .17 : .4) && scrollY < innerHeight * 3.6) { var s = scrollY > innerHeight * .3; return top ? (s ? '#0B1445' : '#070B28') : (s ? '#0C1440' : '#080B27'); } return '#FAFAFA'; }
+    function soft(c){ var m = c[0] === '#' ? [1, 3, 5].map(function(i){ return parseInt(c.substr(i, 2), 16); }) : c.match(/\d+/g).slice(0, 3); return 'rgba(' + m.join(',') + ',.99)'; }
+    function set(){ var x = at(1, true), y = at(innerHeight - 2, false); if (x !== ca) { ca = x; mt.content = x; a.style.backgroundColor = soft(x); } if (y !== cb) { cb = y; b.style.backgroundColor = soft(y); d.documentElement.style.backgroundColor = y; d.body.style.backgroundColor = y; } }
+    set(); addEventListener('scroll', set, { passive: true }); setInterval(set, 300); })();
   var db = document.querySelector('.bar .b1'); function dw(){ db.parentNode.style.setProperty('--dw', Math.ceil(db.querySelector('.lb').offsetWidth + (innerWidth < 1100 ? 48 : 64)) + 'px'); } dw(); addEventListener('resize', dw); if (document.fonts) document.fonts.ready.then(dw);
   /* --- footer --- */
   new IntersectionObserver(function(es){ $('ftW').classList.toggle('in', es[es.length - 1].isIntersecting); }, { threshold: .12 }).observe($('ftW'));
